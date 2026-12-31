@@ -138,24 +138,8 @@
 </section>
 
 <section>
-  <h2><span class="n">4</span>加 / 减积分名单</h2>
-  <p class="desc">左边是需要加积分的人（15 人，+21,600 点），右边是需要减积分的人（31 人，-21,600 点）</p>
-  <div class="grid2">
-    <div>
-      <h3 style="font-size:14px;margin:0 0 8px;color:#c0392b">▲ 加积分 15 人　合计 +21,600 点</h3>
-      <ul id="listUp" class="namelist"></ul>
-    </div>
-    <div>
-      <h3 style="font-size:14px;margin:0 0 8px;color:#1f7a4d">▼ 减积分 31 人　合计 -21,600 点</h3>
-      <ul id="listDown" class="namelist"></ul>
-    </div>
-  </div>
-  <div class="note">档位制下没有「持平」：所有人按档重新落位，加的总点数 = 减的总点数 = 21,600 点，总额 46,000 不变。</div>
-</section>
-
-<section>
-  <h2><span class="n">5</span>逐人建议明细（46 人）</h2>
-  <p class="desc">点击按钮筛选；可按任意列排序点击表头（数字列）</p>
+  <h2><span class="n">4</span>逐人加减建议明细（46 人）</h2>
+  <p class="desc">加积分 15 人合计 <b class="delta-up">+21,600 点</b>，减积分 31 人合计 <b class="delta-down">−21,600 点</b>，总额仍为 46,000 点。点按钮可只看加 / 只减的人。</p>
   <div class="filters">
     <button class="on" data-f="all">全部 46</button>
     <button data-f="up">加积分 15</button>
@@ -234,14 +218,6 @@ TIERS.forEach(t => {
     <td class="l" style="font-size:12.5px;color:#3c4453">${mem.map(m=>m.name).join('、')}</td>
   </tr>`);
 });
-
-/* ---------- 加减名单 ---------- */
-function fillList(el, arr, cls){
-  el.innerHTML = arr.map(d => `<li><span><span class="nm">${d.name}</span> <span class="dp">${d.dept}</span></span>
-     <span class="dl ${cls}">${d.delta>0?'+':''}${d.delta} → ${d.quota}</span></li>`).join('');
-}
-fillList(document.getElementById('listUp'), DATA.filter(d=>d.delta>0), 'up');
-fillList(document.getElementById('listDown'), DATA.filter(d=>d.delta<0), 'dn');
 
 /* ---------- 图表通用 ---------- */
 Chart.defaults.font.family = '"PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
