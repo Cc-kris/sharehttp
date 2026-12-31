@@ -49,6 +49,13 @@
   .delta-up{color:var(--up);font-weight:700}
   .delta-down{color:var(--down);font-weight:700}
   .delta-flat{color:var(--flat)}
+  .namelist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+  .namelist li{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:13px;border-bottom:1px solid #f1f4f8}
+  .namelist li:last-child{border-bottom:0}
+  .namelist li span.nm{font-weight:600}
+  .namelist li span.dp{color:var(--sub);font-size:12px}
+  .namelist li span.dl{font-variant-numeric:tabular-nums;font-weight:700}
+  .namelist li span.dl.up{color:var(--up)} .namelist li span.dl.dn{color:var(--down)}
   .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
   .filters button{border:1px solid var(--line);background:#fff;padding:6px 14px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--sub)}
   .filters button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -96,15 +103,13 @@
 
 <section>
   <h2><span class="n">2</span>用量分布</h2>
-  <p class="desc">左：46 人 10 天用量排行（红色虚线为 1000 点月度上限对应的 10 天用量 ≈ 333 点）　右：用量集中度</p>
-  <div class="grid2">
-    <div class="chartbox tall"><canvas id="cRank"></canvas></div>
-    <div class="chartbox short"><canvas id="cConc"></canvas></div>
-  </div>
+  <p class="desc">上：46 人 10 天用量排行（红色 = 建议加积分，浅蓝 = 建议减积分，灰 = 持平）　中：用量集中度 / 部门用量　下：每人较原 1000 点的增减</p>
+  <div class="chartbox tall" style="height:480px"><canvas id="cRank"></canvas></div>
   <div class="grid2" style="margin-top:20px">
+    <div class="chartbox short"><canvas id="cConc"></canvas></div>
     <div class="chartbox short"><canvas id="cDept"></canvas></div>
-    <div class="chartbox short"><canvas id="cDelta"></canvas></div>
   </div>
+  <div class="chartbox tall" style="margin-top:20px;height:440px"><canvas id="cDelta"></canvas></div>
 </section>
 
 <section>
@@ -125,7 +130,23 @@
 </section>
 
 <section>
-  <h2><span class="n">4</span>逐人建议明细（46 人）</h2>
+  <h2><span class="n">4</span>加 / 减积分名单</h2>
+  <p class="desc">左边是需要加积分的人（15 人，+21,550 点），右边是需要减积分的人（30 人，-21,650 点）</p>
+  <div class="grid2">
+    <div>
+      <h3 style="font-size:14px;margin:0 0 8px;color:#c0392b">▲ 加积分 15 人　合计 +21,550 点</h3>
+      <ul id="listUp" class="namelist"></ul>
+    </div>
+    <div>
+      <h3 style="font-size:14px;margin:0 0 8px;color:#1f7a4d">▼ 减积分 30 人　合计 -21,650 点</h3>
+      <ul id="listDown" class="namelist"></ul>
+    </div>
+  </div>
+  <div class="note">另有 1 人持平：余耿楠（研发部，10 天 349.51 点 → 建议 1000 点，与原额度一致）。</div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>逐人建议明细（46 人）</h2>
   <p class="desc">点击按钮筛选；可按任意列排序点击表头（数字列）</p>
   <div class="filters">
     <button class="on" data-f="all">全部 46</button>
@@ -178,6 +199,14 @@ document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {
   b.classList.add('on'); render(b.dataset.f);
 });
 
+/* ---------- 加减名单 ---------- */
+function fillList(el, arr, cls){
+  el.innerHTML = arr.map(d => `<li><span><span class="nm">${d.name}</span> <span class="dp">${d.dept}</span></span>
+     <span class="dl ${cls}">${d.delta>0?'+':''}${d.delta} → ${d.quota}</span></li>`).join('');
+}
+fillList(document.getElementById('listUp'), DATA.filter(d=>d.delta>0), 'up');
+fillList(document.getElementById('listDown'), DATA.filter(d=>d.delta<0), 'dn');
+
 /* ---------- 图表通用 ---------- */
 Chart.defaults.font.family = '"PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
 Chart.defaults.font.size = 12;
@@ -189,7 +218,7 @@ const upC = '#c0392b', downC = '#1f7a4d', flatC = '#9aa3b2', blueC = '#2563eb';
 new Chart(document.getElementById('cRank'), {
   type: 'bar',
   data: {
-    labels: DATA.map(d => d.name),
+    labels: DATA.map(d => d.name.split('')),
     datasets: [{
       label: '10天用量(点)',
       data: DATA.map(d => d.use10),
@@ -204,7 +233,7 @@ new Chart(document.getElementById('cRank'), {
       tooltip: {callbacks: {label: c => `10天用量 ${c.raw.toFixed(2)} 点 · 建议月积分 ${DATA[c.dataIndex].quota}`}}
     },
     scales: {
-      x: {ticks: {maxRotation: 90, minRotation: 90, autoSkip: false, font: {size: 10}}},
+      x: {ticks: {maxRotation: 0, minRotation: 0, autoSkip: false, font: {size: 11}, padding: 4}},
       y: {title: {display: true, text: '10 天用量（点）'}, grid: {color: '#eef1f6'}}
     }
   }
@@ -259,7 +288,7 @@ new Chart(document.getElementById('cDept'), {
 new Chart(document.getElementById('cDelta'), {
   type: 'bar',
   data: {
-    labels: DATA.map(d=>d.name),
+    labels: DATA.map(d=>d.name.split('')),
     datasets: [{
       label: '较原1000增减',
       data: DATA.map(d=>d.delta),
@@ -272,7 +301,7 @@ new Chart(document.getElementById('cDelta'), {
     plugins: {legend:{display:false},
       tooltip:{callbacks:{label:c=>`${c.raw>0?'+':''}${c.raw} 点 → 建议 ${DATA[c.dataIndex].quota} 点`}}},
     scales: {
-      x: {ticks: {maxRotation: 90, minRotation: 90, autoSkip: false, font: {size: 10}}},
+      x: {ticks: {maxRotation: 0, minRotation: 0, autoSkip: false, font: {size: 11}, padding: 4}},
       y: {grid:{color:'#eef1f6'}, title:{display:true, text:'增减点数'}}
     }
   }
